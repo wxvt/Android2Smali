@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Android2Smali — Workbench</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" data-view-target="overview" aria-label="Android2Smali system overview">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-text">
+          <strong>Android2Smali</strong>
+          <small>DEX · Smali Workbench</small>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Workflows">
+        <p class="nav-label">Convert</p>
+        <button type="button" class="nav-item" data-view-target="kotlin"><span class="nav-glyph">01</span>Kotlin → Smali</button>
+        <button type="button" class="nav-item" data-view-target="translate"><span class="nav-glyph">02</span>Live Translate</button>
+        <button type="button" class="nav-item" data-view-target="java"><span class="nav-glyph">03</span>Java → Smali</button>
+        <button type="button" class="nav-item" data-view-target="bytecode"><span class="nav-glyph">04</span>Bytecode → Smali</button>
+        <button type="button" class="nav-item" data-view-target="dex"><span class="nav-glyph">05</span>DEX → Smali</button>
+        <button type="button" class="nav-item" data-view-target="smali"><span class="nav-glyph">06</span>Smali → DEX</button>
+
+        <p class="nav-label">Packages</p>
+        <button type="button" class="nav-item" data-view-target="apk-decode"><span class="nav-glyph">07</span>APK Decode</button>
+        <button type="button" class="nav-item" data-view-target="apk-build"><span class="nav-glyph">08</span>APK Rebuild</button>
+
+        <p class="nav-label">System</p>
+        <button type="button" class="nav-item is-active" data-view-target="overview" aria-current="page"><span class="nav-glyph">00</span>Doctor &amp; Tools</button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="status-dot" id="server-dot" aria-hidden="true"></span>
+        <span id="server-status">Connecting…</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">Android2Smali Workbench</span>
+          <h1 id="view-title">System</h1>
+          <p id="view-subtitle">Inspect the local server, toolchain, Android platforms, and managed installer.</p>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" id="health-refresh">Refresh status</button>
+        </div>
+      </header>
+
+      <div class="banner" id="banner" role="alert" hidden></div>
+
+      <!-- System overview -->
+      <section class="view" data-view="overview">
+        <div class="panel-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Server</h2>
+              <span class="pill" id="health-pill">Checking…</span>
+            </div>
+            <div id="health-body">
+              <p class="hint">Checking the local Axum server…</p>
+            </div>
+            <details class="raw">
+              <summary>Raw health JSON</summary>
+              <pre class="json-raw" id="health-raw"></pre>
+            </details>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Doctor</h2>
+              <span class="tag">real tool detection</span>
+            </div>
+            <p class="hint">Checks Java, javac, Kotlin, kotlin-stdlib, Android SDK platforms, Build Tools, D8, Baksmali, Smali, and Apktool.</p>
+            <div class="actions">
+              <button type="button" class="btn btn-primary" id="doctor-button">Run doctor</button>
+            </div>
+            <div class="result" id="doctor-result"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Resolved Tools</h2>
+              <span class="tag">configuration</span>
+            </div>
+            <p class="hint">Shows how each external tool was resolved from configuration, environment, managed tools, vendored tools, or PATH.</p>
+            <div class="actions">
+              <button type="button" class="btn btn-secondary" id="tools-button">Inspect tools</button>
+            </div>
+            <div class="result" id="tools-result"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Android Platforms</h2>
+              <span class="tag">SDK</span>
+            </div>
+            <p class="hint">Lists installed platforms, Build Tools, and optionally asks the Sable repository for the highest published platform.</p>
+            <div class="actions">
+              <button type="button" class="btn btn-secondary" id="platforms-button">List platforms</button>
+              <label class="check inline-check">
+                <input type="checkbox" id="platforms-available">
+                <span>Query Sable for latest</span>
+              </label>
+            </div>
+            <div class="result" id="platforms-result"></div>
+          </article>
+        </div>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Managed Installer</h2>
+            <span class="tag">pinned · SHA-256</span>
+          </div>
+          <p class="hint">Checks for existing tools first. Missing tools are downloaded from pinned upstream URLs, verified by size and SHA-256, and placed under the project <code>tools/</code> directory. No system PATH changes are made.</p>
+          <div class="actions">
+            <button type="button" class="btn btn-primary" id="install-button">Run installer</button>
+            <label class="check inline-check">
+              <input type="checkbox" id="install-dry-run" checked>
+              <span>Dry run — report only, download and change nothing</span>
+            </label>
+          </div>
+          <div class="result" id="install-result"></div>
+        </article>
+      </section>
+
+      <!-- Kotlin -> Smali -->
+      <section class="view" data-view="kotlin" hidden>
+        <form class="panel convert-form" id="form-kotlin" data-endpoint="/api/kotlin" data-mode="conversion" data-input="files-or-source">
+          <div class="panel-head">
+            <h2>Kotlin → Smali</h2>
+            <span class="tag">kotlinc · D8 · Baksmali</span>
+          </div>
+          <p class="hint">Compiles Kotlin source with the real Kotlin CLI compiler, converts JVM bytecode to DEX with D8, and disassembles it with Baksmali. Uploaded files take precedence over pasted source.</p>
+
+          <div class="field-grid">
+            <label class="field">
+              <span>Source files <em>.kt</em></span>
+              <input type="file" name="files" accept=".kt" multiple>
+            </label>
+            <label class="field">
+              <span>Source folder <em>optional</em></span>
+              <input type="file" name="files" webkitdirectory multiple>
+            </label>
+          </div>
+
+          <div class="paste-grid">
+            <label class="field">
+              <span>Or paste Kotlin source</span>
+              <textarea name="source" rows="8" spellcheck="false" placeholder="fun main() { println(&quot;HI&quot;) }"></textarea>
+            </label>
+            <label class="field">
+              <span>Pasted filename</span>
+              <input type="text" name="filename" value="Main.kt" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+
+          <fieldset class="options">
+            <legend>Compiler options</legend>
+            <div class="field-grid cols-3">
+              <label class="field">
+                <span>Android platform</span>
+                <input type="text" name="platform" placeholder="auto (configured · managed · vendor)" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="field">
+                <span>Minimum API</span>
+                <input type="number" name="min_api" min="1" step="1" placeholder="default">
+              </label>
+              <label class="field">
+                <span>Classpath <em>one entry per line</em></span>
+                <textarea name="classpath" rows="2" placeholder="libs/support.jar" spellcheck="false"></textarea>
+              </label>
+            </div>
+            <div class="field-grid">
+              <label class="field">
+                <span>Classpath files <em>.jar / .zip / .class</em></span>
+                <input type="file" name="classpath_files" accept=".jar,.zip,.class,.dex" multiple>
+              </label>
+              <label class="check bottom-check">
+                <input type="checkbox" name="keep_intermediates" value="true">
+                <span>Keep intermediate workspace</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Compile to Smali</button>
+            <button type="reset" class="btn btn-ghost">Clear form</button>
+          </div>
+          <div class="result" data-result></div>
+        </form>
+      </section>
+
+      <!-- Live Kotlin translation -->
+      <section class="view" data-view="translate" hidden>
+        <form class="panel convert-form" id="form-translate" data-endpoint="/api/translate" data-mode="translate" data-input="files-or-source">
+          <div class="panel-head">
+            <h2>Live Kotlin → Smali</h2>
+            <span class="tag">live translate</span>
+          </div>
+          <p class="hint">Runs the real <code>kotlinc → D8 → Baksmali</code> translation path and returns Smali text directly without writing an output directory or metadata file. Uploaded files take precedence over pasted source.</p>
+
+          <div class="field-grid">
+            <label class="field">
+              <span>Source files <em>.kt</em></span>
+              <input type="file" name="files" accept=".kt" multiple>
+            </label>
+            <label class="field">
+              <span>Source folder <em>optional</em></span>
+              <input type="file" name="files" webkitdirectory multiple>
+            </label>
+          </div>
+
+          <div class="paste-grid">
+            <label class="field">
+              <span>Or paste Kotlin source</span>
+              <textarea name="source" rows="10" spellcheck="false" placeholder="fun main() { println(&quot;HI&quot;) }"></textarea>
+            </label>
+            <label class="field">
+              <span>Pasted filename</span>
+              <input type="text" name="filename" value="Main.kt" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+
+          <fieldset class="options">
+            <legend>Translation options</legend>
+            <div class="field-grid cols-3">
+              <label class="field">
+                <span>Android platform</span>
+                <input type="text" name="platform" placeholder="auto (configured · managed · vendor)" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="field">
+                <span>Minimum API</span>
+                <input type="number" name="min_api" min="1" step="1" placeholder="default">
+              </label>
+              <label class="field">
+                <span>Classpath <em>one entry per line</em></span>
+                <textarea name="classpath" rows="2" placeholder="libs/support.jar" spellcheck="false"></textarea>
+              </label>
+            </div>
+            <div class="field-grid">
+              <label class="field">
+                <span>Classpath files <em>.jar / .zip / .class</em></span>
+                <input type="file" name="classpath_files" accept=".jar,.zip,.class,.dex" multiple>
+              </label>
+              <label class="check bottom-check">
+                <input type="checkbox" name="keep_intermediates" value="true">
+                <span>Keep intermediate workspace</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Translate live</button>
+            <button type="reset" class="btn btn-ghost">Clear form</button>
+          </div>
+          <div class="result" data-result></div>
+        </form>
+      </section>
+
+      <!-- Java -> Smali -->
+      <section class="view" data-view="java" hidden>
+        <form class="panel convert-form" id="form-java" data-endpoint="/api/java" data-mode="conversion" data-input="files-or-source">
+          <div class="panel-head">
+            <h2>Java → Smali</h2>
+            <span class="tag">javac · D8 · Baksmali</span>
+          </div>
+          <p class="hint">Compiles Java source with <code>javac</code>, converts the resulting class files to DEX with D8, and disassembles it with Baksmali. Uploaded files take precedence over pasted source.</p>
+
+          <div class="field-grid">
+            <label class="field">
+              <span>Source files <em>.java</em></span>
+              <input type="file" name="files" accept=".java" multiple>
+            </label>
+            <label class="field">
+              <span>Source folder <em>optional</em></span>
+              <input type="file" name="files" webkitdirectory multiple>
+            </label>
+          </div>
+
+          <div class="paste-grid">
+            <label class="field">
+              <span>Or paste Java source</span>
+              <textarea name="source" rows="8" spellcheck="false" placeholder="public class Main { public static void main(String[] args) { System.out.println(&quot;HI&quot;); } }"></textarea>
+            </label>
+            <label class="field">
+              <span>Pasted filename</span>
+              <input type="text" name="filename" value="Main.java" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+
+          <fieldset class="options">
+            <legend>Compiler options</legend>
+            <div class="field-grid cols-3">
+              <label class="field">
+                <span>Android platform</span>
+                <input type="text" name="platform" placeholder="auto (configured · managed · vendor)" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="field">
+                <span>Minimum API</span>
+                <input type="number" name="min_api" min="1" step="1" placeholder="default">
+              </label>
+              <label class="field">
+                <span>Classpath <em>one entry per line</em></span>
+                <textarea name="classpath" rows="2" placeholder="libs/support.jar" spellcheck="false"></textarea>
+              </label>
+            </div>
+            <div class="field-grid">
+              <label class="field">
+                <span>Classpath files <em>.jar / .zip / .class</em></span>
+                <input type="file" name="classpath_files" accept=".jar,.zip,.class,.dex" multiple>
+              </label>
+              <label class="check bottom-check">
+                <input type="checkbox" name="keep_intermediates" value="true">
+                <span>Keep intermediate workspace</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Compile to Smali</button>
+            <button type="reset" class="btn btn-ghost">Clear form</button>
+          </div>
+          <div class="result" data-result></div>
+        </form>
+      </section>
+
+      <!-- Bytecode -> Smali -->
+      <section class="view" data-view="bytecode" hidden>
+        <form class="panel convert-form" id="form-bytecode" data-endpoint="/api/bytecode" data-mode="conversion" data-input="files">
+          <div class="panel-head">
+            <h2>Bytecode → Smali</h2>
+            <span class="tag">D8 · Baksmali</span>
+          </div>
+          <p class="hint">Converts JAR, ZIP, or <code>.class</code> inputs to DEX with D8 and disassembles the DEX with Baksmali.</p>
+
+          <div class="field-grid">
+            <label class="field">
+              <span>Bytecode files <em>.jar / .class / .zip</em></span>
+              <input type="file" name="files" accept=".jar,.class,.zip" multiple>
+            </label>
+            <label class="field">
+              <span>Input folder <em>optional</em></span>
+              <input type="file" name="files" webkitdirectory multiple>
+            </label>
+          </div>
+
+          <fieldset class="options">
+            <legend>Conversion options</legend>
+            <div class="field-grid cols-3">
+              <label class="field">
+                <span>Android platform</span>
+                <input type="text" name="platform" placeholder="auto (configured · managed · vendor)" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="field">
+                <span>Minimum API</span>
+                <input type="number" name="min_api" min="1" step="1" placeholder="default">
+              </label>
+              <label class="field">
+                <span>Classpath <em>one entry per line</em></span>
+                <textarea name="classpath" rows="2" placeholder="libs/library.jar" spellcheck="false"></textarea>
+              </label>
+            </div>
+            <div class="field-grid">
+              <label class="field">
+                <span>Classpath files <em>.jar / .zip / .class</em></span>
+                <input type="file" name="classpath_files" accept=".jar,.zip,.class,.dex" multiple>
+              </label>
+              <label class="check bottom-check">
+                <input type="checkbox" name="keep_intermediates" value="true">
+                <span>Keep intermediate workspace</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Convert bytecode</button>
+            <button type="reset" class="btn btn-ghost">Clear form</button>
+          </div>
+          <div class="result" data-result></div>
+        </form>
+      </section>
+
+      <!-- DEX -> Smali -->
+      <section class="view" data-view="dex" hidden>
+        <form class="panel convert-form" id="form-dex" data-endpoint="/api/dex" data-mode="conversion" data-input="files">
+          <div class="panel-head">
+            <h2>DEX → Smali</h2>
+            <span class="tag">Baksmali</span>
+          </div>
+          <p class="hint">Disassembles standalone or multidex input files with Baksmali and publishes the Smali tree.</p>
+
+          <div class="field-grid">
+            <label class="field">
+              <span>DEX files <em>.dex</em></span>
+              <input type="file" name="files" accept=".dex" multiple>
+            </label>
+            <label class="field">
+              <span>DEX folder <em>optional</em></span>
+              <input type="file" name="files" webkitdirectory multiple>
+            </label>
+          </div>
+
+          <fieldset class="options">
+            <legend>Output options</legend>
+            <label class="check">
+              <input type="checkbox" name="keep_intermediates" value="true">
+              <span>Keep intermediate workspace</span>
+            </label>
+          </fieldset>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Disassemble DEX</button>
+            <button type="reset" class="btn btn-ghost">Clear form</button>
+          </div>
+          <div class="result" data-result></div>
+        </form>
+      </section>
+
+      <!-- Smali -> DEX -->
+      <section class="view" data-view="smali" hidden>
+        <form class="panel convert-form" id="form-smali" data-endpoint="/api/smali" data-mode="conversion" data-input="files">
+          <div class="panel-head">
+            <h2>Smali → DEX</h2>
+            <span class="tag">Smali assembler</span>
+          </div>
+          <p class="hint">Assembles uploaded Smali sources with the real Smali assembler. Folder uploads keep relative paths and strip the common root folder automatically.</p>
+
+          <div class="field-grid">
+            <label class="field">
+              <span>Smali files <em>.smali</em></span>
+              <input type="file" name="files" accept=".smali" multiple>
+            </label>
+            <label class="field">
+              <span>Smali folder <em>optional</em></span>
+              <input type="file" name="files" webkitdirectory multiple>
+            </label>
+          </div>
+
+          <fieldset class="options">
+            <legend>Assembly options</legend>
+            <div class="field-grid">
+              <label class="field">
+                <span>Output layout</span>
+                <select name="layout">
+                  <option value="dex_file">classes.dex file</option>
+                  <option value="directory">Output directory (dex/classes.dex + metadata)</option>
+                </select>
+              </label>
+              <label class="check bottom-check">
+                <input type="checkbox" name="keep_intermediates" value="true">
+                <span>Keep intermediate workspace</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Assemble DEX</button>
+            <button type="reset" class="btn btn-ghost">Clear form</button>
+          </div>
+          <div class="result" data-result></div>
+        </form>
+      </section>
+
+      <!-- APK decode -->
+      <section class="view" data-view="apk-decode" hidden>
+        <form class="panel convert-form" id="form-apk-decode" data-endpoint="/api/apk/decode" data-mode="conversion" data-input="files">
+          <div class="panel-head">
+            <h2>APK Decode</h2>
+            <span class="tag">Apktool</span>
+          </div>
+          <p class="hint">Decodes an APK with Apktool into resources, manifest, and Smali. The resulting decoded project can be downloaded and later uploaded to APK Rebuild. Apktool output is not guaranteed byte-identical to the original APK.</p>
+
+          <div class="field-grid single">
+            <label class="field">
+              <span>APK file <em>.apk</em></span>
+              <input type="file" name="files" accept=".apk">
+            </label>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Decode APK</button>
+            <button type="reset" class="btn btn-ghost">Clear form</button>
+          </div>
+          <div class="result" data-result></div>
+        </form>
+      </section>
+
+      <!-- APK build -->
+      <section class="view" data-view="apk-build" hidden>
+        <form class="panel convert-form" id="form-apk-build" data-endpoint="/api/apk/build" data-mode="conversion" data-input="files">
+          <div class="panel-head">
+            <h2>APK Rebuild</h2>
+            <span class="tag">Apktool</span>
+          </div>
+          <p class="hint">Rebuilds an Apktool project folder into an APK. Select the decoded project folder containing <code>apktool.yml</code>, <code>AndroidManifest.xml</code>, resources, and Smali.</p>
+
+          <div class="field-grid single">
+            <label class="field">
+              <span>Decoded project folder</span>
+              <input type="file" name="files" webkitdirectory multiple>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary">Rebuild APK</button>
+            <button type="reset" class="btn btn-ghost">Clear form</button>
+          </div>
+          <div class="result" data-result></div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
