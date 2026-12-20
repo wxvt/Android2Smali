@@ -301,4 +301,9 @@ Useful cases include:
 
 ## License
 
-The project license has not been specified yet.
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+
+## NOTE:
+
+This project has been vibe-coded in rush just to use it as a tool, I do not take any attributions/credits to my name for the development of this tool.
+This whole project has been programmed using DeepSeek V4.1 Flash 1214 (OpenCode) even though the architecture design and the internal tooling ideas behind it was done by me.
