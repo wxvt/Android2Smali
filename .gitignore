@@ -1,0 +1,15 @@
+/target
+/.Android2Smali
+.env
+.env.example
+.idea
+.vscode
+.zed
+.DS_Store
+.history
+.ps1
+.bat
+.sh
+/out
+/vendor
+/tools

@@ -1,0 +1,32 @@
+[package]
+name = "android2smali"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "android2smali"
+path = "src/lib.rs"
+
+[[bin]]
+name = "android2smali"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", features = ["multipart"] }
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+which = "7"
+tempfile = "3"
+walkdir = "2"
+sha2 = "0.10"
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+flate2 = "1"
+tar = "0.4"
+ureq = { version = "2", default-features = false, features = ["tls"] }

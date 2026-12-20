@@ -1,0 +1,10 @@
+[android]
+sdk = "F:/androidSdk"
+
+[tools]
+kotlinc = "vendor/kotlin/kotlinc/bin/kotlinc.bat"
+baksmali = "tools/baksmali-3.0.10-fat.jar"
+smali = "tools/smali-3.0.10-fat.jar"
+
+[build]
+min_api = 21
