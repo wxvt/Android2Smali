@@ -84,6 +84,7 @@ Android2Smali translate <SOURCE>... [--platform <PLATFORM>] [--min-api <API>] [-
 Runs the same real `kotlinc → D8 → Baksmali` path and returns Smali without writing an output directory, DEX copy, or metadata file.
 
 - Human output: concatenated Smali with a `// <relative-path>` header before each file.
+- Caching: successful translations are cached by exact inputs and reused on identical repeats. Never stale: changing any source byte/name, platform `android.jar`, classpath bytes, effective option (`min_api`, `java_release`, `include_kotlin_stdlib`), resolved toolchain file, or tracked environment variable produces a new key. `--keep-intermediates` bypasses the cache. Disable with `ANDROID2SMALI_DISABLE_CACHE=1`, override location with `ANDROID2SMALI_CACHE_DIR`, or delete `<project-root>/.Android2Smali/cache/translate/`.
 - `--json`: `KotlinTranslation`:
 
 ```json
@@ -93,11 +94,12 @@ Runs the same real `kotlinc → D8 → Baksmali` path and returns Smali without 
   "platform": "android-37",
   "min_api": 21,
   "files": [{ "path": "HelloKt.smali", "contents": ".class ..." }],
-  "workspace": null
+  "workspace": null,
+  "cache_hit": false
 }
 ```
 
-`workspace` is populated only when intermediates are kept.
+`workspace` is populated only when intermediates are kept. `cache_hit` is `true` when the result came from the validated exact-input cache.
 
 ### `java`
 

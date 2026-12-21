@@ -18,7 +18,7 @@ Android2Smali serve --host 127.0.0.1 --port 3000 --keep-intermediates --config p
 - The resolved config file is reused for all requests.
 - Ctrl+C triggers graceful server shutdown.
 
-The frontend assets are embedded in the binary (`include_str!` from `web/`) and served at `/`, `/styles.css`, and `/app.js`. No Node.js, bundler, CDN, or external font is required.
+The frontend assets are embedded in the binary (`include_str!` from `web/`) and served at `/`, `/styles.css`, and `/app.js`. No Node.js or bundler is required. The page loads JetBrains Mono from Google Fonts when online and falls back to locally installed JetBrains Mono, Cascadia Mono, or system monospace fonts when offline.
 
 ## Security warning
 
@@ -26,11 +26,13 @@ The server has **no authentication and no CSRF protection**. It can run conversi
 
 ## Theme and layout
 
-The UI is a single-page dark-black modern gothic workbench:
+The UI is a single-page monochrome workbench with a modern shadcn-style component language:
 
+- Pure black-and-white palette only (black, white, and neutral alpha layers; no accent hues).
+- JetBrains Mono across headings, body copy, controls, tables, and code viewers.
+- Light and dark monochrome themes with a persisted topbar toggle.
 - Sidebar hash-based navigation between views.
-- Serif display headings with restrained crimson/gold accents.
-- Monospace result panes and code viewers.
+- Rounded cards, outline controls, pill badges, tables, and a Smali tab viewer.
 - Safe DOM rendering (`textContent`, no untrusted HTML injection).
 - Responsive layout, visible keyboard focus, loading states, and reduced-motion support.
 
@@ -51,7 +53,7 @@ Every conversion view has a form and a result panel with a ZIP download link, pe
 | View | Backend route | Notes |
 |---|---|---|
 | Kotlin → Smali | `POST /api/kotlin` | Upload `.kt` files/folders or paste source; optional platform, min API, classpath, keep intermediates |
-| Live Kotlin → Smali | `POST /api/translate` | Real `kotlinc → D8 → Baksmali` translation; displays generated Smali with file tabs (or a selector for large outputs), all-files tab, copy, per-file download, and combined download |
+| Live Kotlin → Smali | `POST /api/translate` | Real `kotlinc → D8 → Baksmali` translation; displays generated Smali with file tabs (or a selector for large outputs), all-files tab, copy, per-file download, combined download, and a cache-hit indicator for exact-input repeats |
 | Java → Smali | `POST /api/java` | Upload `.java` files/folders or paste source |
 | Bytecode → Smali | `POST /api/bytecode` | Upload `.jar`, `.class`, `.zip`, or class files |
 | DEX → Smali | `POST /api/dex` | Upload one or more `.dex` files/folders |
@@ -109,8 +111,10 @@ Stored outputs persist until deleted manually or by API; there is no automatic e
 
 ## Live translation viewer
 
-`POST /api/translate` returns `{ files: [{ path, contents }] }` and does not create a stored job.
+`POST /api/translate` returns `{ files: [{ path, contents }], cache_hit }` and does not create a stored job.
 
+- Exact-input caching: successful translations are persisted under `<project-root>/.Android2Smali/cache/translate/v1/` (override with `ANDROID2SMALI_CACHE_DIR`) and reused only when the SHA-256 key matches every relevant input: source filenames/bytes, resolved platform JAR, classpath contents, effective `min_api`/JVM target/stdlib settings, resolved tool files/distributions, and tracked environment variables. Cached entries are integrity-checked before use, and corrupt entries are discarded.
+- The result panel shows a **Cache hit** badge and a `Cache` row (`hit (exact-input reuse)` or `miss (fresh compile)`). `keep_intermediates` bypasses the cache; disable globally with `ANDROID2SMALI_DISABLE_CACHE=1`.
 - For up to 40 files, file tabs are rendered; for larger outputs a file selector is used.
 - An "All files" tab shows combined Smali with file headers.
 - Copy copies the active view; download saves the active Smali file or combined output.

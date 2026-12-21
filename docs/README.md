@@ -13,7 +13,7 @@ It does not implement compilers, bytecode assemblers/disassemblers, or APK decod
 | [Pipelines](pipelines.md) | Input/output behavior and validation for each conversion workflow |
 | [Managed Installation](install.md) | `install`, pinned artifacts, checksum verification, platform selection, and vendored fallbacks |
 | [Configuration](configuration.md) | Config file schema, environment variables, precedence, and resolution order |
-| [Web UI](web-ui.md) | `serve`, the dark gothic browser workbench, uploads, downloads, and stored outputs |
+| [Web UI](web-ui.md) | `serve`, the black-and-white shadcn-style browser workbench, uploads, downloads, and stored outputs |
 | [HTTP API](api.md) | Endpoints, multipart fields, JSON response shapes, errors, and output job lifecycle |
 | [Architecture](architecture.md) | Module responsibilities, workspace model, process execution, and validation |
 | [Development](development.md) | Checks, test suites, fixtures, and manual verification |
@@ -62,7 +62,7 @@ Implemented:
 - Managed tool installation with pinned versions and SHA-256 verification
 - Sable Android 37 platform support plus vendored API/Kotlin fallbacks
 - `doctor`, `tools`, `platforms`, and `platforms --available`
-- Local Axum web server with embedded dark GUI and JSON API
+- Local Axum web server with embedded monochrome black-and-white GUI and JSON API
 
 Not yet implemented:
 

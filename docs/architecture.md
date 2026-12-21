@@ -37,6 +37,8 @@ src/
 ├── output/
 │   └── writer.rs           # validation, output clearing, publishing, metadata
 ├── translate.rs            # live Kotlin -> Smali translation APIs
+├── translate/
+│   └── cache.rs            # exact-input translation cache key, validation, storage
 ├── server/
 │   ├── mod.rs              # Axum router, handlers, embedded assets, error mapping
 │   ├── multipart.rs        # multipart parsing and upload path safety
@@ -44,7 +46,7 @@ src/
 └── ...
 web/
 ├── index.html              # single-page workbench markup (embedded)
-├── styles.css              # dark gothic theme (embedded)
+├── styles.css              # monochrome shadcn-style theme, JetBrains Mono (embedded)
 └── app.js                  # vanilla JS API client and renderers (embedded)
 ```
 

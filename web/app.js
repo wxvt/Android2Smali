@@ -61,6 +61,40 @@
     }
   }
 
+  const THEME_STORAGE_KEY = "android2smali-theme";
+
+  function currentTheme() {
+    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  }
+
+  function applyTheme(theme, persist = true) {
+    const resolved = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = resolved;
+    if (persist) {
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, resolved);
+      } catch {
+        // Storage can be unavailable in hardened browser contexts.
+      }
+    }
+    const button = byId("theme-toggle");
+    const label = byId("theme-toggle-label");
+    if (button) {
+      const next = resolved === "dark" ? "Light" : "Dark";
+      button.setAttribute("aria-label", `Switch to ${next.toLowerCase()} theme`);
+      if (label) label.textContent = next;
+    }
+  }
+
+  function initTheme() {
+    applyTheme(currentTheme(), false);
+    const button = byId("theme-toggle");
+    if (!button) return;
+    button.addEventListener("click", () => {
+      applyTheme(currentTheme() === "dark" ? "light" : "dark");
+    });
+  }
+
   function byId(id) {
     return document.getElementById(id);
   }
@@ -757,6 +791,7 @@
       h("span", `pill ${success ? "ok" : "warn"}`, success ? "Translated" : "Needs attention"),
       h("span", null, "Live Kotlin → Smali"),
     );
+    if (payload.cache_hit) title.append(h("span", "pill info", "Cache hit"));
     head.append(title);
     card.append(head);
 
@@ -765,6 +800,7 @@
       ["Platform", payload.platform || "auto / vendor fallback"],
       ["Min API", payload.min_api ?? "—"],
       ["Smali files", files.length],
+      ["Cache", payload.cache_hit ? "hit (exact-input reuse)" : "miss (fresh compile)"],
     ];
     if (payload.workspace) rows.push(["Workspace", payload.workspace]);
     card.append(kvList(rows));
@@ -971,6 +1007,7 @@
   }
 
   function init() {
+    initTheme();
     initNavigation();
     document.querySelectorAll("form[data-endpoint]").forEach((form) => {
       form.addEventListener("submit", handleFormSubmit);

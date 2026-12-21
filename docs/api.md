@@ -198,9 +198,12 @@ Returns `KotlinTranslation` directly (no job directory or output files):
       "contents": ".class public final LMainKt;\n..."
     }
   ],
-  "workspace": null
+  "workspace": null,
+  "cache_hit": false
 }
 ```
+
+Successful responses are cached under `<project-root>/.Android2Smali/cache/translate/v1/` using a SHA-256 key over source names/bytes, platform `android.jar`, classpath contents, effective options, resolved toolchain files, and relevant environment variables. An identical repeat returns quickly with `"cache_hit": true`; any input change misses and recompiles. Cache entries carry an integrity digest and are ignored/removed if corrupt. `keep_intermediates=true` bypasses the cache. `ANDROID2SMALI_CACHE_DIR` overrides the location and `ANDROID2SMALI_DISABLE_CACHE=1` disables it.
 
 ## Conversion endpoints
 

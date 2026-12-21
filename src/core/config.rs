@@ -6,6 +6,8 @@ use crate::core::error::{AppError, AppResult};
 
 pub const ENV_CONFIG: &str = "ANDROID2SMALI_CONFIG";
 pub const ENV_WORK_DIR: &str = "ANDROID2SMALI_WORK_DIR";
+pub const ENV_CACHE_DIR: &str = "ANDROID2SMALI_CACHE_DIR";
+pub const ENV_DISABLE_CACHE: &str = "ANDROID2SMALI_DISABLE_CACHE";
 pub const ENV_PLATFORM: &str = "ANDROID2SMALI_PLATFORM";
 pub const ENV_BUILD_TOOLS: &str = "ANDROID2SMALI_BUILD_TOOLS";
 pub const ENV_MIN_API: &str = "ANDROID2SMALI_MIN_API";

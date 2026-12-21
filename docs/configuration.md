@@ -92,6 +92,8 @@ Tool entries may be commands on `PATH`, explicit executable/script paths, or `.j
 | `ANDROID2SMALI_CONFIG` | Config file path (used when `--config` is not given) |
 | `ANDROID2SMALI_HOME` | Project root for managed `tools/`, `vendor/`, and web output storage |
 | `ANDROID2SMALI_WORK_DIR` | Base directory for temporary conversion workspaces (default `<cwd>/.Android2Smali/work`) |
+| `ANDROID2SMALI_CACHE_DIR` | Override the exact-input translation cache root (default `<project-root>/.Android2Smali/cache/translate`, with entries under `v1/`) |
+| `ANDROID2SMALI_DISABLE_CACHE` | Set to `1/true/yes/on` to bypass reading and writing the translation cache |
 | `A2S_JAVA` | Override `[tools].java` |
 | `A2S_JAVAC` | Override `[tools].javac` |
 | `A2S_KOTLINC` | Override `[tools].kotlinc` |

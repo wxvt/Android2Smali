@@ -208,6 +208,18 @@ pub fn resolve_kotlinc(config: &Config) -> AppResult<PathBuf> {
     resolve_program("kotlinc", "kotlinc", KOTLINC_HINT)
 }
 
+/// Resolves the Java executable that launcher scripts (`kotlinc`, `d8.bat`)
+/// select from `JAVA_HOME` or `PATH`, independently of `[tools].java`.
+pub fn resolve_launcher_java() -> Option<PathBuf> {
+    if let Ok(home) = std::env::var("JAVA_HOME")
+        && !home.trim().is_empty()
+        && let Some(path) = find_executable_in(&Path::new(home.trim()).join("bin"), "java")
+    {
+        return Some(path);
+    }
+    which::which("java").ok()
+}
+
 /// Resolves a JDK tool from `JAVA_HOME` only when that home contains both java and javac.
 fn env_jdk_tool(name: &str) -> Option<PathBuf> {
     let home = std::env::var("JAVA_HOME")

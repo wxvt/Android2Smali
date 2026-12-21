@@ -4,7 +4,7 @@ Android2Smali is a Rust-based toolchain for converting Kotlin and Java code to A
 
 Android2Smali does not implement its own Kotlin or Java compiler, DEX compiler, or Smali assembler. It coordinates established tools and manages the files and intermediate outputs between them.
 
-> **Status:** Core pipelines are implemented: Kotlin/Java/bytecode → DEX → Smali, DEX → Smali, Smali → DEX, APK decode/build, SDK discovery, managed tool installation, and `doctor`/`tools`/`platforms`. A local Axum web server (`serve`) exposes every workflow through a dark workbench UI and JSON API. Full Gradle/Android project builds remain a later phase.
+> **Status:** Core pipelines are implemented: Kotlin/Java/bytecode → DEX → Smali, DEX → Smali, Smali → DEX, APK decode/build, SDK discovery, managed tool installation, and `doctor`/`tools`/`platforms`. A local Axum web server (`serve`) exposes every workflow through a monochrome black-and-white workbench UI and JSON API. Full Gradle/Android project builds remain a later phase.
 
 Detailed documentation is in [`docs/README.md`](docs/README.md).
 
@@ -119,6 +119,8 @@ Android2Smali translate Main.kt --platform android-37 --json
 
 The Rust library exposes the same behavior as `translate_kotlin_to_smali` (source files) and `translate_kotlin_source_to_smali` (in-memory Kotlin source text) in the `translate` module. Both still invoke the real upstream `kotlinc`, D8, and Baksmali tools; only the full output-packaging pipeline is skipped.
 
+Successful live translations are cached by exact inputs (stable relative source labels and bytes, resolved platform `android.jar`, classpath contents, effective options/config, resolved toolchain files and companion JARs, Java runtime bytes, and relevant environment variables). Repeating the same translation returns the cached Smali immediately with `"cache_hit": true`; any change recomputes a different key, so stale output is never reused. Cache entries are stored under `<project-root>/.Android2Smali/cache/translate/v1/` and can be deleted at any time. `--keep-intermediates` bypasses the cache because a fresh workspace must be produced. Override the cache base directory with `ANDROID2SMALI_CACHE_DIR` (entries go under `<dir>/v1/`) or disable caching with `ANDROID2SMALI_DISABLE_CACHE=1`.
+
 `Android2Smali platforms --available` performs one GitHub contents request to Sable's `android-platforms` repository and reports the highest published `android-N` directory. Local platform discovery itself remains a fast single-pass directory scan.
 
 ## Build
@@ -179,11 +181,11 @@ Android2Smali serve
 Android2Smali serve --host 127.0.0.1 --port 3000 --keep-intermediates
 ```
 
-The browser workbench is a small dependency-free HTML/CSS/JS site served by the Rust binary. It uses a dark black gothic theme and exposes every CLI workflow:
+The browser workbench is a small dependency-free HTML/CSS/JS site served by the Rust binary. It uses a modern black-and-white shadcn-style theme with JetBrains Mono typography, a light/dark monochrome toggle, and exposes every CLI workflow:
 
 - System: server health, `doctor`, resolved tools, installed Android platforms (including optional Sable latest lookup), and the managed installer with dry-run and real install modes.
 - Kotlin → Smali, Java → Smali, Bytecode → Smali: upload files or folders, or paste source text, with platform, minimum API, classpath, and intermediate-workspace options.
-- Live Kotlin → Smali: runs the same real `kotlinc → D8 → Baksmali` translation path as `translate` and displays the generated Smali by file or combined, with copy/download actions and no output-directory packaging.
+- Live Kotlin → Smali: runs the same real `kotlinc → D8 → Baksmali` translation path as `translate` and displays the generated Smali by file or combined, with copy/download actions and no output-directory packaging. Repeats with identical inputs hit the exact-input cache and show a **Cache hit** badge.
 - DEX → Smali, Smali → DEX (file or directory layout).
 - APK Decode and APK Rebuild (folder uploads preserve relative paths).
 - Every conversion result exposes file download links, a ZIP archive download, the JSON pipeline report, and an option to delete the stored job output.
@@ -241,9 +243,9 @@ java_release = 8
 include_kotlin_stdlib = true
 ```
 
-Relative tool and SDK paths in a config file are resolved relative to the config file. Environment overrides: `ANDROID_HOME`/`ANDROID_SDK_ROOT`, `ANDROID2SMALI_CONFIG`, `ANDROID2SMALI_HOME`, `ANDROID2SMALI_PLATFORM`, `ANDROID2SMALI_BUILD_TOOLS`, `ANDROID2SMALI_MIN_API`, `ANDROID2SMALI_TIMEOUT_SECS`, `A2S_JAVA`, `A2S_JAVAC`, `A2S_KOTLINC`, `A2S_KOTLIN_STDLIB`, `A2S_BAKSMALI`, `A2S_SMALI`, `A2S_APKTOOL`, `A2S_D8`. `JAVA_HOME` and `KOTLIN_HOME` are also discovered when they provide a complete distribution. JAR paths are run through `java -jar` (D8 via `-cp <jar> com.android.tools.r8.D8`).
+Relative tool and SDK paths in a config file are resolved relative to the config file. Environment overrides: `ANDROID_HOME`/`ANDROID_SDK_ROOT`, `ANDROID2SMALI_CONFIG`, `ANDROID2SMALI_HOME`, `ANDROID2SMALI_WORK_DIR`, `ANDROID2SMALI_CACHE_DIR`, `ANDROID2SMALI_DISABLE_CACHE`, `ANDROID2SMALI_PLATFORM`, `ANDROID2SMALI_BUILD_TOOLS`, `ANDROID2SMALI_MIN_API`, `ANDROID2SMALI_TIMEOUT_SECS`, `A2S_JAVA`, `A2S_JAVAC`, `A2S_KOTLINC`, `A2S_KOTLIN_STDLIB`, `A2S_BAKSMALI`, `A2S_SMALI`, `A2S_APKTOOL`, `A2S_D8`. `JAVA_HOME` and `KOTLIN_HOME` are also discovered when they provide a complete distribution. JAR paths are run through `java -jar` (D8 via `-cp <jar> com.android.tools.r8.D8`).
 
-Intermediate workspaces are created under `.Android2Smali/work/` and removed after successful or failed runs unless `--keep-intermediates` is passed.
+Intermediate workspaces are created under `.Android2Smali/work/` and removed after successful or failed runs unless `--keep-intermediates` is passed. Successful live translations are cached under `<project-root>/.Android2Smali/cache/translate/v1/` (or `<ANDROID2SMALI_CACHE_DIR>/v1/`) keyed by the exact content of every input; cached entries are validated and can be deleted safely.
 
 ## Android API handling
 

@@ -46,6 +46,15 @@ This is the lightweight version of the Kotlin pipeline:
 - Preserves tool diagnostics and returns a structured error on failure.
 - Fails with `invalid_output` if no `.smali` files are produced.
 
+Successful translations are cached by exact input identity, so repeating an identical translation returns the same Smali immediately without invoking `kotlinc`, D8, or Baksmali:
+
+- The SHA-256 cache key covers the pipeline/cache schema and crate version, effective `min_api`/JVM target/stdlib flag, selected Android platform name and `android.jar` bytes, ordered source labels (stable paths relative to their common source root) and exact source bytes, ordered user classpath entries after the platform JAR (directory trees recursively by relative path and exact file bytes), kotlinc launcher plus all adjacent and distribution `lib` JARs, Kotlin stdlib bytes, D8/Baksmali tools and companion JARs, the configured and launcher-selected Java runtimes (binary bytes, `release` bytes, and `lib/modules` / `rt.jar` bytes when present), and tracked environment variables (`JAVA_HOME`, `JDK_HOME`, `KOTLIN_HOME`, Java/Kotlin option and launcher variables, `CLASSPATH`, `PATH`, `PATHEXT`, and locale variables). Source and classpath bytes are always read fresh; large distribution files are hashed once per running process and reused while their metadata is unchanged.
+- Entries are stored atomically under `<project-root>/.Android2Smali/cache/translate/v1/<key-prefix>/<key>.json` with a deterministic integrity digest. Missing, malformed, mismatched, or tampered entries are ignored (and corrupt files removed), then the real tools run again.
+- Only successful, non-workspace results are stored. Failures are never cached.
+- `--keep-intermediates` (CLI, config, or request flag) bypasses both cache reads and writes so a fresh workspace path is always produced.
+- `ANDROID2SMALI_CACHE_DIR` overrides the cache base directory (entries live under its `v1/` subdirectory). `ANDROID2SMALI_DISABLE_CACHE=1|true|yes|on` disables caching. Deleting the cache directory is always safe.
+- The JSON result adds `"cache_hit": true` for validated cache hits and `"cache_hit": false` for fresh compiles. Cached results have `"workspace": null`.
+
 The Rust library exposes:
 
 - `translate::translate_kotlin_to_smali(config, runner, &[source_paths], &options)`
